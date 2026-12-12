@@ -4,7 +4,7 @@
 
 # Axon Macropad (RP2040)
 
-Macropad kustom berbasis RP2040 yang menggabungkan firmware MicroPython dengan aplikasi host desktop native berbasis Rust/Tauri v2. Terinspirasi dari konsep Stream Deck, dengan tambahan display OLED dan remapping keymap saat runtime. Berbeda dari macropad HID konvensional, perangkat ini berkomunikasi dua arah melalui USB Serial (JSON) sehingga keymap dapat diubah saat runtime lewat GUI yang tersimpan di SQLite, sekaligus memungkinkan host mengirim telemetri sistem secara langsung (jam, tanggal, utilisasi CPU, dan RAM) ke layar OLED 128×64.
+Macropad kustom berbasis RP2040 yang menggabungkan firmware MicroPython dengan aplikasi desktop native berbasis Rust/Tauri v2. Terinspirasi dari konsep Stream Deck, dengan tambahan display OLED dan remapping keymap saat runtime. Berbeda dari macropad HID konvensional, perangkat ini berkomunikasi dua arah melalui USB Serial (JSON) sehingga keymap dapat diubah saat runtime lewat GUI yang tersimpan di SQLite, sekaligus memungkinkan host mengirim telemetri sistem secara langsung (jam, tanggal, utilisasi CPU, dan RAM) ke layar OLED 128×64.
 
 ## Arsitektur
 
@@ -33,10 +33,10 @@ RP2040 (MicroPython)  ⇄  USB Serial JSON (115200 bps)  ⇄  Host Rust/Tauri
 *Prototipe macropad: 9 tombol mekanikal, 2 rotary encoder, dan OLED 128×64.*
 
 ![GUI](docs/gui.png)  
-*Aplikasi host: status koneksi serial dan remapping tombol/encoder saat runtime.*
+*Aplikasi: status koneksi serial dan remapping tombol/encoder saat runtime.*
 
 ![Demo](docs/demo.gif)  
-*Demo: penekanan tombol dan putaran encoder dieksekusi langsung oleh aplikasi host.*
+*Demo: penekanan tombol dan putaran encoder dieksekusi langsung oleh aplikasi.*
 
 ## Fitur
 
@@ -72,7 +72,7 @@ mpremote fs cp firmware/main.py firmware/sh1106.py firmware/animation.bin :
 
 *(Opsional)* `animation.bin` (58 frame, 61.248 byte) boleh tidak di-upload — jika tidak ditemukan, `main.py` otomatis melewati animasi boot dan langsung masuk ke layar Standby.
 
-### 2. Menjalankan Aplikasi Host Desktop
+### 2. Menjalankan Aplikasi Desktop
 
 Prasyarat: **Windows**, toolchain Rust (`rust-version = 1.77.2` atau lebih baru), dan Tauri v2 CLI (`cargo install tauri-cli`).
 
@@ -129,7 +129,7 @@ Nilai di bawah ini adalah konstanta yang dikonfigurasi langsung pada kode firmwa
 │   ├── axon_logo.png         # Logo proyek
 │   ├── demo.gif              # Demo eksekusi tombol & rotary encoder
 │   ├── device.jpg            # Foto prototipe hardware
-│   └── gui.png               # Tangkapan layar aplikasi host
+│   └── gui.png               # Tangkapan layar aplikasi
 ├── firmware/
 │   ├── animation.bin         # Animasi boot (58 frame × 1056 byte)
 │   ├── main.py               # Firmware MicroPython RP2040
