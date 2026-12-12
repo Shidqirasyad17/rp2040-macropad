@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Axon Macrodeck",
+  "productName": "Axon Macropad",
   "version": "0.1.0",
-  "identifier": "com.shidqi.macrodeck",
+  "identifier": "com.shidqi.axonmacropad",
   "build": {
     "frontendDist": "../app/renderer"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "AxonLabs - Macropad",
+        "title": "Axon Macropad",
         "width": 900,
         "height": 600,
         "minWidth": 800,

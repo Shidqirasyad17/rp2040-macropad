@@ -122,7 +122,7 @@ cpu_temp = 52
 ram_usage = 60
 
 active_profile = "MEDIA"
-last_action_desc = "MACRODECK READY"
+last_action_desc = "MACROPAD READY"
 
 MEDIUM_FONT = {
     '0': (6, 9, 9, 9, 9, 6), '1': (4, 12, 4, 4, 4, 14), '2': (14, 1, 6, 8, 8, 15),
@@ -133,7 +133,8 @@ MEDIUM_FONT = {
     'A': (6, 9, 9, 15, 9, 9), 'M': (9, 15, 15, 9, 9, 9), '%': (9, 2, 4, 8, 9, 0),
     '°': (6, 9, 6, 0, 0, 0), ' ': (0, 0, 0, 0, 0, 0), 'X': (9, 9, 6, 6, 9, 9),
     'O': (6, 9, 9, 9, 9, 6), 'N': (9, 13, 11, 9, 9, 9), '-': (0, 0, 15, 0, 0, 0),
-    'L': (8, 8, 8, 8, 8, 15), 'B': (14, 9, 14, 9, 9, 14), 'S': (7, 8, 6, 1, 1, 14)
+    'L': (8, 8, 8, 8, 8, 15), 'B': (14, 9, 14, 9, 9, 14), 'S': (7, 8, 6, 1, 1, 14),
+    'D': (14, 9, 9, 9, 9, 14)
 }
 
 def draw_text_medium(text, start_x, start_y):
@@ -160,7 +161,7 @@ def draw_text_large(text, start_x, start_y):
 
 def draw_standby_screen():
     oled.fill(0)
-    draw_text_medium("AXON-Labs", 41, 2)
+    draw_text_medium("AXON MACROPAD", 31, 2)
     oled.rect(0, 9, 128, 1, 1)
 
     #jam tanggal
@@ -203,7 +204,7 @@ def draw_active_screen():
 #tampilan oled
 def update_oled():
     oled.fill(0)
-    oled.text("AXON-Labs", 24, 0)
+    oled.text("Axon Macropad", 12, 0)
     oled.rect(0, 12, 128, 1, 1)
     oled.text("Encoder 1: {}".format(enc1_count), 0, 16)
     oled.text("Encoder 2: {}".format(enc2_count), 0, 26)
@@ -281,7 +282,7 @@ def check_serial_input():
 #boot
 play_animation()
 draw_standby_screen()
-print("Macrodeck ready!")
+print("Axon Macropad ready!")
 
 #main loop
 while True :

@@ -32,13 +32,20 @@ struct ActionMapping {
 
 fn get_db_path() -> std::path::PathBuf {
     if let Ok(appdata) = std::env::var("APPDATA") {
-        let mut path = std::path::PathBuf::from(appdata);
-        path.push("AxonMacrodeck");
-        let _ = std::fs::create_dir_all(&path);
-        path.push("macrodeck.db");
-        path
+        let base = std::path::PathBuf::from(appdata);
+        let new_dir = base.join("AxonMacropad");
+        let _ = std::fs::create_dir_all(&new_dir);
+        let new_db = new_dir.join("macropad.db");
+
+        // Migrasi otomatis dari database lama jika file baru belum ada (file lama tidak dihapus)
+        let legacy_db = base.join("AxonMacrodeck").join("macrodeck.db");
+        if !new_db.exists() && legacy_db.exists() {
+            let _ = std::fs::copy(&legacy_db, &new_db);
+        }
+
+        new_db
     } else {
-        std::path::PathBuf::from("macrodeck.db")
+        std::path::PathBuf::from("macropad.db")
     }
 }
 
@@ -490,12 +497,13 @@ fn close_window(window: tauri::Window) {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let show_item = MenuItem::with_id(app, "show", "Buka MacroDeck AXON", true, None::<&str>)?;
+            let _ = get_db();
+            let show_item = MenuItem::with_id(app, "show", "Buka Axon Macropad", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
             let mut tray_builder = TrayIconBuilder::new()
-                .tooltip("Axon-Macropad")
+                .tooltip("Axon Macropad")
                 .menu(&menu)
                 .show_menu_on_left_click(false);
 

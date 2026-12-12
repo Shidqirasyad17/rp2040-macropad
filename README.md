@@ -1,117 +1,145 @@
 <p align="center">
-  <img src="docs/axon_logo.png" alt="Axon Macrodeck Logo" width="160" />
+  <img src="docs/axon_logo.png" alt="Logo Axon Macropad" width="160" />
 </p>
 
-# Axon Macrodeck (RP2040 Macropad)
+# Axon Macropad (RP2040)
 
-A custom RP2040-based macropad combining MicroPython embedded firmware with a native Rust/Tauri v2 desktop host application. Rather than acting as a static USB keyboard, the device communicates bidirectionally over USB Serial (JSON) so keymaps can be remapped at runtime through a GUI backed by SQLite while the host streams live system telemetry (time, date, CPU usage, and RAM usage) to an onboard 128×64 OLED display.
+Macropad kustom berbasis RP2040 yang menggabungkan firmware MicroPython dengan aplikasi host desktop native berbasis Rust/Tauri v2. Terinspirasi dari konsep Stream Deck, dengan tambahan display OLED dan remapping keymap saat runtime. Berbeda dari macropad HID konvensional, perangkat ini berkomunikasi dua arah melalui USB Serial (JSON) sehingga keymap dapat diubah saat runtime lewat GUI yang tersimpan di SQLite, sekaligus memungkinkan host mengirim telemetri sistem secara langsung (jam, tanggal, utilisasi CPU, dan RAM) ke layar OLED 128×64.
 
-## Architecture
+## Arsitektur
 
 ```text
-RP2040 (MicroPython)  ⇄  USB Serial JSON (115200 bps)  ⇄  Tauri / Rust Host  ⇄  SQLite
+RP2040 (MicroPython)  ⇄  USB Serial JSON (115200 bps)  ⇄  Host Rust/Tauri
+                                                            ├─ SQLite (keymap)
+                                                            └─ Win32 API (injeksi input)
 ```
 
-- `firmware/` — MicroPython firmware for the RP2040: 3×3 switch matrix scanning, interrupt-driven dual rotary encoder reading, SH1106 OLED rendering, and non-blocking JSON serial I/O.
-- `src-tauri/` — Native Rust/Tauri v2 host backend: USB serial auto-reconnect, event debouncing, Win32 input execution (`keybd_event` / `VkKeyScanA`), system telemetry (`sysinfo` + `chrono`), embedded SQLite persistence (`rusqlite`), and system tray integration.
-- `app/renderer/` — Single-file desktop GUI (`index.html`) for assigning button/encoder actions, viewing live serial connection status, and remotely resetting the RP2040.
+- `firmware/` — Firmware MicroPython untuk RP2040: pemindaian switch matrix 3×3, pembacaan dua rotary encoder berbasis interrupt (`IRQ`), rendering OLED SH1106, serta komunikasi USB Serial JSON secara non-blocking.
+- `src-tauri/` — Backend host native Rust/Tauri v2: manajemen USB Serial dengan auto-reconnect di background thread, debouncing event, eksekusi aksi Windows via Win32 API (`keybd_event` / `VkKeyScanA`), telemetri sistem (`sysinfo` + `chrono`), penyimpanan keymap di SQLite embedded (`rusqlite`), dan integrasi system tray.
+- `app/renderer/` — Antarmuka GUI desktop satu file (`index.html`) untuk mengatur mapping tombol dan rotary encoder, memantau status koneksi serial, serta me-reset RP2040 dari jarak jauh.
 
-## Hardware
+## Perangkat Keras
 
-| Component | Type / Interface | Pin Mapping (RP2040 GPIO) |
+| Komponen | Tipe / Antarmuka | Pin Mapping (RP2040 GPIO) |
 |---|---|---|
-| OLED Display | SH1106 128×64, I2C0 (`1 MHz`, addr `0x3C`, `rotate=180`) | `SDA`: GPIO 0, `SCL`: GPIO 1 |
+| Layar OLED | SH1106 128×64, I2C0 (`1 MHz`, addr `0x3C`, `rotate=180`) | `SDA`: GPIO 0, `SCL`: GPIO 1 |
 | Rotary Encoder 1 | Quadrature A/B + push switch (`PULL_UP`) | `A`: GPIO 2 (IRQ), `B`: GPIO 3, `SW`: GPIO 4 |
 | Rotary Encoder 2 | Quadrature A/B + push switch (`PULL_UP`) | `A`: GPIO 5 (IRQ), `B`: GPIO 6, `SW`: GPIO 7 |
-| 3×3 Switch Matrix | 9 buttons (active-low rows, `PULL_UP` cols) | `Rows`: GPIO 9, 10, 11 · `Cols`: GPIO 12, 13, 14 |
+| Switch Matrix 3×3 | 9 tombol (row active-low, col `PULL_UP`) | `Rows`: GPIO 9, 10, 11 · `Cols`: GPIO 12, 13, 14 |
 
-## Features
+## Tangkapan Layar
 
-| Feature | Status | Notes |
+![Alat](docs/device.jpg)  
+*Prototipe macropad: 9 tombol mekanikal, 2 rotary encoder, dan OLED 128×64.*
+
+![GUI](docs/gui.png)  
+*Aplikasi host: status koneksi serial dan remapping tombol/encoder saat runtime.*
+
+![Demo](docs/demo.gif)  
+*Demo: penekanan tombol dan putaran encoder dieksekusi langsung oleh aplikasi host.*
+
+## Fitur
+
+| Fitur | Status | Catatan |
 |---|---|---|
-| 3×3 Switch Matrix (9 buttons) | Done | Press/release detection sent as JSON over USB Serial |
-| Dual Rotary Encoders (CW, CCW, Click) | Done | Pin A IRQ for rotation, main-loop polling for switch click |
-| OLED Display (3 views: Boot, Standby, Active) | Partial | Boot animation (`animation.bin`, 58 frames), Standby clock/CPU/RAM, and auto-standby work; host `action` feedback packet is not yet sent by the Rust backend |
-| Dynamic Keymap Remapping (GUI + SQLite) | Done | Stored in `%APPDATA%\AxonMacrodeck\macrodeck.db` without recompiling firmware |
-| Live PC Telemetry (Time, CPU%, RAM%) | Done | Streamed from Rust host to RP2040 OLED every 3 seconds |
-| Remote Device Reset | Done | Triggered from GUI via `{"type":"reset"}` → `machine.reset()` |
-| Layers / Multi-Profile Support | Planned | Sidebar tab exists in UI; not yet backed by SQLite schema |
-| Native USB HID | Planned | Currently executes host actions via USB Serial + Win32 API |
+| Switch Matrix 3×3 (9 tombol) | Selesai | Deteksi press/release dikirim sebagai JSON melalui USB Serial |
+| Dual Rotary Encoder (CW, CCW, Click) | Selesai | IRQ pada pin A untuk putaran, polling di main loop untuk klik switch |
+| Layar OLED (3 tampilan: Boot, Standby, Active) | Sebagian | Animasi boot (`animation.bin`, 58 frame), layar Standby (jam/CPU/RAM), dan auto-standby berjalan; paket feedback `action` dari host belum dikirim oleh backend Rust |
+| Remapping Keymap Dinamis (GUI + SQLite) | Selesai | Tersimpan di `%APPDATA%\AxonMacropad\macropad.db` tanpa perlu compile ulang firmware |
+| Telemetri PC Langsung (Jam, CPU%, RAM%) | Selesai | Dikirim dari host Rust ke OLED RP2040 setiap 3 detik |
+| Remote Reset Perangkat | Selesai | Dipicu dari GUI lewat `{"type":"reset"}` → `machine.reset()` |
+| Layer / Multi-Profil | Rencana | Tab sidebar sudah ada di UI, belum didukung skema SQLite |
+| Auto-switch keymap per aplikasi | Rencana | Deteksi foreground window di host; butuh tabel profiles di SQLite |
+| USB HID Native | Rencana | Saat ini eksekusi aksi host dilakukan melalui USB Serial + Win32 API |
 
-## How to Run
+## Cara Menjalankan
 
 ### 1. Flash Firmware (RP2040)
 
-1. Flash MicroPython onto the RP2040 board.
-2. Using **Thonny** or `mpremote`, upload all files in `firmware/` (`main.py`, `sh1106.py`, and `animation.bin`) to the root of the board:
-   ```bash
-   mpremote fs cp firmware/main.py firmware/sh1106.py firmware/animation.bin :
-   ```
-3. *(Optional)* `animation.bin` (58 frames, 61,248 bytes) is optional — if omitted, `main.py` safely skips the boot animation and enters Standby mode.
+Prasyarat: MicroPython sudah ter-flash di board RP2040, serta `mpremote` (atau Thonny) terpasang di PC.
 
-### 2. Run Desktop Host App (Windows)
+Instal `mpremote`:
 
-Prerequisites: Rust toolchain (`rust-version = 1.77.2` or newer) and Tauri v2 CLI (`cargo install tauri-cli`).
+```bash
+pip install mpremote
+```
+
+Salin seluruh file firmware (`main.py`, `sh1106.py`, dan `animation.bin`) ke root board RP2040:
+
+```bash
+mpremote fs cp firmware/main.py firmware/sh1106.py firmware/animation.bin :
+```
+
+*(Opsional)* `animation.bin` (58 frame, 61.248 byte) boleh tidak di-upload — jika tidak ditemukan, `main.py` otomatis melewati animasi boot dan langsung masuk ke layar Standby.
+
+### 2. Menjalankan Aplikasi Host Desktop
+
+Prasyarat: **Windows**, toolchain Rust (`rust-version = 1.77.2` atau lebih baru), dan Tauri v2 CLI (`cargo install tauri-cli`).
+
+Jalankan dalam mode development:
 
 ```bash
 cd src-tauri
 cargo tauri dev
 ```
 
-To verify compilation without launching the window:
+Untuk memverifikasi kompilasi tanpa membuka jendela aplikasi:
 
 ```bash
 cd src-tauri
 cargo check
 ```
 
-## Configured Parameters
+## Parameter Konfigurasi
 
-The values below are configured constants in the firmware and host source code (not lab-bench measurements):
+Nilai di bawah ini adalah konstanta yang dikonfigurasi langsung pada kode firmware dan host (bukan hasil pengukuran alat ukur/benchmark):
 
-| Parameter | Configured Value | Source |
+| Parameter | Nilai Konfigurasi | Sumber |
 |---|---|---|
-| USB Serial Baud Rate | `115200 bps` | `src-tauri/src/lib.rs` |
-| I2C Bus Frequency (OLED) | `1 MHz` (`1,000,000 Hz`) | `firmware/main.py` |
-| Matrix Row Settling Delay | `10 µs` | `firmware/main.py` |
-| Firmware Main Loop Delay | `1 ms` | `firmware/main.py` |
-| Host Button Debounce | `250 ms` | `src-tauri/src/lib.rs` |
-| Host Encoder Debounce | `30 ms` | `src-tauri/src/lib.rs` |
-| PC Telemetry Interval | `3 s` | `src-tauri/src/lib.rs` |
-| OLED Active → Standby Timeout | `5000 ms` | `firmware/main.py` |
-| OLED Action Redraw Throttle | `100 ms` | `firmware/main.py` |
-| Boot Animation Frame Delay | `83 ms/frame` (`1056 bytes/frame`) | `firmware/main.py` |
+| Baud Rate USB Serial | `115200 bps` | `src-tauri/src/lib.rs` |
+| Frekuensi Bus I2C (OLED) | `1 MHz` (`1,000,000 Hz`) | `firmware/main.py` |
+| Settling Delay per Baris Matrix | `10 µs` | `firmware/main.py` |
+| Delay Main Loop Firmware | `1 ms` | `firmware/main.py` |
+| Debouncing Tombol di Host | `250 ms` | `src-tauri/src/lib.rs` |
+| Debouncing Encoder di Host | `30 ms` | `src-tauri/src/lib.rs` |
+| Interval Telemetri PC | `3 s` | `src-tauri/src/lib.rs` |
+| Timeout OLED Active → Standby | `5000 ms` | `firmware/main.py` |
+| Throttle Redraw OLED (`action`) | `100 ms` | `firmware/main.py` |
+| Frame Delay Animasi Boot | `83 ms/frame` (`1056 bytes/frame`) | `firmware/main.py` |
 
-## Limitations & Roadmap
+## Batasan & Rencana
 
-- **Host-side debouncing only:** Switch and encoder debouncing are currently handled in the Rust host (`250 ms` / `30 ms`) rather than on the RP2040 firmware.
-- **Windows-only action execution:** Keystroke and media key injection rely on Win32 `keybd_event` / `VkKeyScanA` (`src-tauri/src/lib.rs`).
-- **Quadrature decoding on Pin A only:** Encoder rotation triggers IRQ on Pin A (`RISING | FALLING`) rather than a full 4-state transition table across both A and B pins, and calls `print()` inside the ISR.
-- **No layer/profile switching yet:** Single active mapping table in SQLite; `Profil`, `Plugin`, and `Settings` sidebar tabs are placeholders.
-- **Known host edge cases:** Serial auto-detection does not yet filter by RP2040 USB VID (`0x2E8A`); `type_text` uses `KEYEVENTF_UNICODE` with `keybd_event` (requires migration to `SendInput`); `open_app` paths containing spaces need quoting.
+- **Debouncing hanya di sisi host:** Debouncing tombol dan rotary encoder saat ini ditangani di host Rust (`250 ms` / `30 ms`), belum di sisi firmware RP2040.
+- **Khusus Windows:** Injeksi input keyboard dan media key bergantung pada Win32 API `keybd_event` / `VkKeyScanA` (`src-tauri/src/lib.rs`).
+- **Decoding quadrature hanya pada pin A & `print()` di ISR:** Putaran encoder hanya memicu IRQ pada pin A (`RISING | FALLING`), bukan tabel transisi 4-state pada pin A dan B, serta memanggil `print()` langsung di dalam ISR.
+- **Deteksi aplikasi aktif (rencana):** auto-switch keymap berdasarkan aplikasi foreground menggunakan `GetForegroundWindow` + nama proses di host, dengan tabel `profiles` pada SQLite; saat ini hanya ada satu tabel mapping aktif.
+- **Multi-layer penuh (rencana):** tab Layout saat ini adalah satu-satunya layer aktif; perpindahan layer dan profil belum diimplementasikan, baik di UI maupun di skema SQLite (tab `Profil`, `Plugin`, dan `Settings` di sidebar masih berupa placeholder).
+- **Edge-case di host Rust:** Auto-detect port serial belum memfilter USB VID RP2040 (`0x2E8A`); aksi `type_text` masih menggunakan `KEYEVENTF_UNICODE` pada `keybd_event` (perlu migrasi ke `SendInput`); path berspasi pada `open_app` perlu penanganan tanda kutip.
 
-## Repository Structure
+## Struktur Repo
 
 ```text
 .
 ├── .vscode/
-│   └── settings.json         # MicroPython VS Code toolbar shortcuts
+│   └── settings.json         # Konfigurasi toolbar MicroPython untuk VS Code
 ├── app/
 │   └── renderer/
-│       └── index.html        # Tauri desktop frontend UI
+│       └── index.html        # Antarmuka frontend desktop Tauri
 ├── docs/
-│   ├── .gitkeep
-│   └── axon_logo.png         # Project logo
+│   ├── axon_logo.png         # Logo proyek
+│   ├── demo.gif              # Demo eksekusi tombol & rotary encoder
+│   ├── device.jpg            # Foto prototipe hardware
+│   └── gui.png               # Tangkapan layar aplikasi host
 ├── firmware/
-│   ├── animation.bin         # Boot animation (58 frames × 1056 bytes)
-│   ├── main.py               # RP2040 MicroPython firmware
-│   └── sh1106.py             # MicroPython SH1106 OLED driver (MIT)
+│   ├── animation.bin         # Animasi boot (58 frame × 1056 byte)
+│   ├── main.py               # Firmware MicroPython RP2040
+│   └── sh1106.py             # Driver OLED SH1106 MicroPython (MIT)
 ├── src-tauri/
-│   ├── capabilities/         # Tauri v2 window permissions
-│   ├── icons/                # Application & tray icons
+│   ├── capabilities/         # Izin window Tauri v2
+│   ├── icons/                # Ikon aplikasi & system tray
 │   ├── src/
-│   │   ├── lib.rs            # Serial manager, SQLite, Win32 actions, tray, IPC
-│   │   └── main.rs           # Binary entry point
+│   │   ├── lib.rs            # Serial manager, SQLite, aksi Win32, system tray, IPC
+│   │   └── main.rs           # Entry point binary
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 ├── .gitignore
@@ -119,6 +147,6 @@ The values below are configured constants in the firmware and host source code (
 └── README.md
 ```
 
-## License
+## Lisensi
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
+Proyek ini dirilis di bawah lisensi MIT — lihat file [LICENSE](LICENSE) untuk detailnya.

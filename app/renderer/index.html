@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>MacroDeck</title>
+  <title>Axon Macropad</title>
   <style>
     :root {
       --bg-base: #09090b;
@@ -293,15 +293,29 @@
       color: var(--text-muted);
     }
 
+    .btn-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-light);
+      opacity: 0.9;
+    }
+
     .btn-label {
       font-size: 11px;
+      font-weight: 500;
+      max-width: 100%;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
     }
 
     .btn-type {
       font-size: 9px;
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.8px;
     }
 
     .btn-restart {
@@ -575,7 +589,7 @@
 <body>
   <div class="titlebar" data-tauri-drag-region>
     <div style="display: flex; align-items: center; gap: 12px; -webkit-app-region: drag;">
-      <span class="titlebar-title">AXONLabs - Macropad</span>
+      <span class="titlebar-title">Axon Macropad</span>
 
     </div>
     <div class="titlebar-buttons">
@@ -717,36 +731,71 @@
           type_text: 'Teks'                                                                                                                                                            
         };                                                                                                                                                                             
                                                                                                                                                                                        
-        const typeIcons = {                                                                                                                                                            
-          hotkey: '⌨️',                                                                                                                                                                
-          open_app: '🚀',                                                                                                                                                              
-          open_url: '🌐',                                                                                                                                                              
-          type_text: '✏️'                                                                                                                                                              
-        };                                                                                                                                                                             
-                                                                                                                                                                                       
-        function updateModalUI() {                                                                                                                                                     
-          const type = document.getElementById('actionType').value;                                                                                                                    
-          document.getElementById('actionValue').placeholder = placeholders[type];                                                                                                     
-          document.getElementById('valueLabel').textContent = labels[type];                                                                                                            
-        }                                                                                                                                                                              
-        let selectedBtn = null;                                                                                                                                                        
-                                                                                                                                                                                       
-        function renderGrid() {                                                                                                                                                        
-          const grid = document.getElementById('btnGrid');                                                                                                                             
-          grid.innerHTML = '';                                                                                                                                                         
-          for (let i = 0; i < 9; i++) {                                                                                                                                                
-            const m = mappings[i];                                                                                                                                                     
-            const div = document.createElement('div');                                                                                                                                 
-            div.className = 'btn-key' + (m ? ' assigned' : '');                                                                                                                        
-            div.innerHTML = `                                                                                                                                                          
-              <span class="btn-num">${i + 1}</span>                                                                                                                                    
-              ${m ? `<span style="font-size:18px">${typeIcons[m.type]}</span>` : ''}                                                                                                   
-              <span class="btn-label">${m ? m.value : '—'}</span>                                                                                                                      
-              ${m ? `<span class="btn-type">${m.type}</span>` : ''}                                                                                                                    
-            `;                                                                                                                                                                         
-            div.onclick = () => openModal(i);                                                                                                                                          
-            grid.appendChild(div);                                                                                                                                                     
-          }                                                                                                                                                                            
+        const svgIcon = (paths) =>
+          `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+
+        const typeIcons = {
+          hotkey: svgIcon('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>'),
+          open_app: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14l2 2-2 2M13 18h3"/>'),
+          open_url: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 0 0 18M12 3a13 13 0 0 1 0 18"/>'),
+          type_text: svgIcon('<path d="M4 7V4h16v3M9 20h6M12 4v16"/>')
+        };
+
+        const typeLabels = {
+          hotkey: 'Hotkey',
+          open_app: 'App',
+          open_url: 'URL',
+          type_text: 'Text'
+        };
+
+        function getActionIcon(mapping) {
+          if (mapping.type === 'hotkey') {
+            const val = (mapping.value || '').trim().toLowerCase();
+            if (val === 'mute' || val === 'volume mute' || val === 'volume_mute') {
+              return svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>');
+            }
+            if (val === 'volume up' || val === 'volume_up' || val === 'volup') {
+              return svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>');
+            }
+            if (val === 'volume down' || val === 'volume_down' || val === 'voldown') {
+              return svgIcon('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>');
+            }
+            if (val === 'play/pause' || val === 'play_pause' || val === 'play') {
+              return svgIcon('<polygon points="6 4 20 12 6 20 6 4"/>');
+            }
+            if (val === 'next track' || val === 'next_track') {
+              return svgIcon('<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>');
+            }
+            if (val === 'prev track' || val === 'prev_track') {
+              return svgIcon('<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/>');
+            }
+          }
+          return typeIcons[mapping.type] || '';
+        }
+
+        function updateModalUI() {
+          const type = document.getElementById('actionType').value;
+          document.getElementById('actionValue').placeholder = placeholders[type];
+          document.getElementById('valueLabel').textContent = labels[type];
+        }
+        let selectedBtn = null;
+
+        function renderGrid() {
+          const grid = document.getElementById('btnGrid');
+          grid.innerHTML = '';
+          for (let i = 0; i < 9; i++) {
+            const m = mappings[i];
+            const div = document.createElement('div');
+            div.className = 'btn-key' + (m ? ' assigned' : '');
+            div.innerHTML = `
+              <span class="btn-num">${i + 1}</span>
+              ${m ? `<span class="btn-icon">${getActionIcon(m)}</span>` : ''}
+              <span class="btn-label">${m ? m.value : '—'}</span>
+              ${m ? `<span class="btn-type">${typeLabels[m.type] || m.type}</span>` : ''}
+            `;
+            div.onclick = () => openModal(i);
+            grid.appendChild(div);
+          }
         }                                                                                                                                                                              
        
         async function restartDevice(){

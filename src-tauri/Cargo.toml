@@ -1,5 +1,5 @@
 [package]
-name = "app"
+name = "axonmacropad"
 version = "0.1.0"
 description = "RP2040 macropad firmware and Tauri desktop host application"
 authors = ["Shidqi Rasyad Firjatulah"]
