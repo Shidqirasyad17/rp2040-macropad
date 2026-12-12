@@ -31,7 +31,7 @@ RP2040 (MicroPython)  ⇄  USB Serial JSON (115200 bps)  ⇄  Tauri / Rust Host 
 |---|---|---|
 | 3×3 Switch Matrix (9 buttons) | Done | Press/release detection sent as JSON over USB Serial |
 | Dual Rotary Encoders (CW, CCW, Click) | Done | Pin A IRQ for rotation, main-loop polling for switch click |
-| OLED Display (3 views: Boot, Standby, Active) | Partial | Standby clock/CPU/RAM and auto-standby work; boot animation requires `animation.bin` on board flash; host `action` feedback packet is not yet sent by the Rust backend |
+| OLED Display (3 views: Boot, Standby, Active) | Partial | Boot animation (`animation.bin`, 58 frames), Standby clock/CPU/RAM, and auto-standby work; host `action` feedback packet is not yet sent by the Rust backend |
 | Dynamic Keymap Remapping (GUI + SQLite) | Done | Stored in `%APPDATA%\AxonMacrodeck\macrodeck.db` without recompiling firmware |
 | Live PC Telemetry (Time, CPU%, RAM%) | Done | Streamed from Rust host to RP2040 OLED every 3 seconds |
 | Remote Device Reset | Done | Triggered from GUI via `{"type":"reset"}` → `machine.reset()` |
@@ -43,9 +43,11 @@ RP2040 (MicroPython)  ⇄  USB Serial JSON (115200 bps)  ⇄  Tauri / Rust Host 
 ### 1. Flash Firmware (RP2040)
 
 1. Flash MicroPython onto the RP2040 board.
-2. Using **Thonny** (or `ampy` / `mpremote`), upload `firmware/main.py` to the root of the board.
-3. **Important — SH1106 Driver:** `firmware/sh1106.py` in this repository is a minimal stub version. Upload a full MicroPython `sh1106.py` driver (supporting `framebuf` and `rotate=180`) to the board via Thonny so `main.py` can render text, rectangles, and rotated output.
-4. *(Optional)* Upload `animation.bin` (1056 bytes/frame) to the board root for the boot animation. If omitted, `main.py` safely skips the boot animation and enters Standby mode.
+2. Using **Thonny** or `mpremote`, upload all files in `firmware/` (`main.py`, `sh1106.py`, and `animation.bin`) to the root of the board:
+   ```bash
+   mpremote fs cp firmware/main.py firmware/sh1106.py firmware/animation.bin :
+   ```
+3. *(Optional)* `animation.bin` (58 frames, 61,248 bytes) is optional — if omitted, `main.py` safely skips the boot animation and enters Standby mode.
 
 ### 2. Run Desktop Host App (Windows)
 
@@ -101,8 +103,9 @@ The values below are configured constants in the firmware and host source code (
 │   ├── .gitkeep
 │   └── axon_logo.png         # Project logo
 ├── firmware/
+│   ├── animation.bin         # Boot animation (58 frames × 1056 bytes)
 │   ├── main.py               # RP2040 MicroPython firmware
-│   └── sh1106.py             # Minimal SH1106 driver stub (replace with full driver on board)
+│   └── sh1106.py             # MicroPython SH1106 OLED driver (MIT)
 ├── src-tauri/
 │   ├── capabilities/         # Tauri v2 window permissions
 │   ├── icons/                # Application & tray icons
