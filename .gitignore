@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+
+# Node.js
+node_modules/
+
+# Local legacy archive (not committed)
+archive/
+
+# VS Code logs (keep .vscode/settings.json tracked)
+.vscode/*.log
+
+# Databases & environment secrets
+*.db
+.env
+
+# OS artifacts
+.DS_Store
+Thumbs.db
